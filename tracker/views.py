@@ -1,3 +1,6 @@
 from django.shortcuts import render
+from .models import Package
 
-# Create your views here.
+def dashboard(request):
+    packages=Package.objects.all()
+    return render(request, 'tracker/dashboard.html', {'packages': packages})
