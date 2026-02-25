@@ -17,10 +17,9 @@ class Package(models.Model):
     is_active=models.BooleanField(default=True)
     error_retry_count=models.IntegerField(default=0)
     last_checked_at=models.DateTimeField(blank=True, null=True)
-    last_scrape_status=models.CharField(max_length=50, default="Pending")
 
     def __str__(self):
-        return f"{self.custom_name or self.tracking_number ({self.user.username})}"
+        return f"{self.custom_name or self.tracking_number} ({self.user.username})"
     
 
 class Checkpoint(models.Model):
@@ -29,7 +28,7 @@ class Checkpoint(models.Model):
     location = models.CharField(max_length=255, blank=True, null=True)
     message = models.CharField(max_length=255)
     status_type = models.CharField(max_length=50, blank=True, null=True) 
-
+    expected_delivery = models.CharField(max_length=100, blank=True, null=True)
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -39,4 +38,4 @@ class Checkpoint(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.scan_time.strftime('%Y-%m-%d %H:%M')} - {self.message}"
+        return f"{self.package.custom_name} - {self.scan_time.strftime('%Y-%m-%d %H:%M')} - {self.message}"
