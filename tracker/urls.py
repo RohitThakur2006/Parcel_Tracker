@@ -1,7 +1,9 @@
 from django.urls import path
 from . import views
 
-urlpatterns =[
-    path('api/packages/',  views.dashboard, name='dashboard'),
-    path('api/packages/<int:pk>/', views.package_detail, name='package_detail')
+urlpatterns = [
+
+    path('api/packages/', views.PackageList.as_view(), name='package-list'),
+    
+    path('api/packages/<int:pk>/', views.PackageDetail.as_view(), name='package-detail'),
 ]

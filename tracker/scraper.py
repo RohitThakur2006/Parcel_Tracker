@@ -27,7 +27,7 @@ def track_aftership_ultimate(tracking_id):
         context = browser.new_context()
         page = context.new_page()
 
-        # MASTER TRY BLOCK: Ensures the browser ALWAYS closes, no matter where it crashes
+        # MASTER TRY BLOCK`: Ensures the browser ALWAYS closes, `no matter where it crashes
         try:
             print("🚀 Navigating to Aftership")
             page.goto("https://www.aftership.com/track")

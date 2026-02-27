@@ -31,13 +31,12 @@ function App() {
       })
   }
 
-  // NEW CHUNK: The function to delete a package
+  
   const handleDeletePackage = (id) => {
     fetch(`http://localhost:8000/api/packages/${id}/`, {
       method: 'DELETE',
     })
     .then((response) => {
-      // If Django successfully deleted it, remove it from our React screen
       if (response.ok) {
         setPackages(packages.filter(pkg => pkg.id !== id))
       }
@@ -61,9 +60,12 @@ function App() {
       {packages.map(pkg => (
         <div key={pkg.id} style={{ border: '1px solid gray', margin: '10px', padding: '10px' }}>
           <h3>Tracking: {pkg.tracking_number}</h3>
-          <p>Status: {pkg.status}</p>
-          
-          {/* NEW CHUNK: The Delete Button */}
+          <p>
+          Status: {pkg.checkpoints.length > 0 
+                ? pkg.checkpoints[0].message 
+                : "No status yet"}
+          </p>
+        
           <button 
             onClick={() => handleDeletePackage(pkg.id)} 
             style={{ backgroundColor: 'red', color: 'white', marginTop: '10px' }}
