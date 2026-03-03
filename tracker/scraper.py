@@ -27,7 +27,7 @@ def track_aftership_ultimate(tracking_id):
         context = browser.new_context()
         page = context.new_page()
 
-        # MASTER TRY BLOCK`: Ensures the browser ALWAYS closes, `no matter where it crashes
+        # MASTER TRY BLOCK: Ensures the browser ALWAYS closes, no matter where it crashes
         try:
             print("🚀 Navigating to Aftership")
             page.goto("https://www.aftership.com/track")
@@ -82,16 +82,24 @@ def track_aftership_ultimate(tracking_id):
                 for round_num in range(max_rounds):
                     page.wait_for_timeout(2000)
 
-                    
-                    if page.locator('iframe[title*="recaptcha"]').count() == 0:
-                        print("✅ CAPTCHA vanished! We must be through.")
+                    # --- BULLETPROOF WIN CONDITIONS ---
+                    # 1. Did the tracking data OR the "Not found" message appear?
+                    if page.locator('#checkpoints-container').is_visible() or page.locator('text="Not found"').is_visible():
+                        print("✅ Page loaded! We beat the CAPTCHA!")
                         break
+
+                    # 2. Did the audio challenge POPUP specifically close? 
+                    # (Notice we added the word 'challenge' here!)
+                    if page.locator('iframe[title*="recaptcha challenge"]').count() == 0:
+                        print("✅ CAPTCHA popup vanished! We must be through.")
+                        break
+                    # ----------------------------------
 
                     main_frame = page.frame_locator('iframe[title="reCAPTCHA"]').first
                     
-                    # 2. SAFE CHECK: Try to get the attribute, but only wait 2 seconds, not 30!
+                    # Try to get the green checkmark attribute
                     try:
-                        is_checked = main_frame.locator('.recaptcha-checkbox').get_attribute('aria-checked', timeout=5000)
+                        is_checked = main_frame.locator('.recaptcha-checkbox').get_attribute('aria-checked', timeout=3000)
                     except Exception:
                         is_checked = "false"
 
@@ -100,30 +108,33 @@ def track_aftership_ultimate(tracking_id):
                         break
                     else:
                         print(f"🔄 CAPTCHA wanted audio challenge, starting round {round_num + 1}...")
-                    
                                             
-                    audio_url = challenge_frame.locator('#audio-source').get_attribute('src')
-                    print(f"📥 Downloading audio (Round {round_num + 1} of {max_rounds})...")
-                    saved_audio = download_audio_from_url(audio_url, f"scraper_media/aftership_audio_{round_num}.mp3")
+                        challenge_frame = page.frame_locator('iframe[title*="recaptcha challenge"]').first
+                        audio_url = challenge_frame.locator('#audio-source').get_attribute('src')
                         
-                    if saved_audio:
-                        print("🧠 Sending audio to OpenAI Whisper API...")
-                        with open(saved_audio, "rb") as audio_file:
-                            transcription = client.audio.transcriptions.create(
-                                model="whisper-large-v3", 
-                                file=audio_file
-                            )
-                        answer = transcription.text.strip()
+                        print(f"📥 Downloading audio (Round {round_num + 1} of {max_rounds})...")
+                        saved_audio = download_audio_from_url(audio_url, f"scraper_media/aftership_audio_{round_num}.mp3")
                             
-                        print(f"⌨️ Submitting AI answer like a human: {answer}")
-                        input_box = challenge_frame.locator('#audio-response')
-                        input_box.click()
-                        page.wait_for_timeout(random.randint(200, 600))
-                        input_box.press_sequentially(answer, delay=150)
+                        if saved_audio:
+                            print("🧠 Sending audio to OpenAI Whisper API...")
+                            with open(saved_audio, "rb") as audio_file:
+                                transcription = client.audio.transcriptions.create(
+                                    model="whisper-large-v3", 
+                                    file=audio_file
+                                )
+                            answer = transcription.text.strip()
+                                
+                            print(f"⌨️ Submitting AI answer like a human: {answer}")
+                            input_box = challenge_frame.locator('#audio-response')
+                            input_box.click()
+                            page.wait_for_timeout(random.randint(200, 600))
+                            input_box.press_sequentially(answer, delay=150)
+                                
+                            page.wait_for_timeout(random.randint(500, 1000))
+                            challenge_frame.locator('#recaptcha-verify-button').click()
                             
-                        page.wait_for_timeout(random.randint(500, 1000))
-                        challenge_frame.locator('#recaptcha-verify-button').click()
-                        page.wait_for_timeout(4000)
+                            # Give the page time to process the Verify click before looping
+                            page.wait_for_timeout(4000)
             else:
                 print("✅ No CAPTCHA detected. We slipped right through!")
 
@@ -132,8 +143,15 @@ def track_aftership_ultimate(tracking_id):
             
             # INNER TRY BLOCK: Specifically for catching extraction failures (like an invalid tracking number)
             try:
-                page.locator('#checkpoints-container').wait_for(state="visible", timeout=15000)
+                # 1. Wait for EITHER the success container OR the "Not found" text using .or_()
+                page.locator('#checkpoints-container').or_(page.locator('text="Not found"')).first.wait_for(state="visible", timeout=15000)
                     
+                # 2. Check if we got the "Not found" error
+                if page.locator('text="Not found"').is_visible():
+                    print("⚠️ Tracking number is invalid or not found!")
+                    return {"error": "Invalid tracking number. Please check and try again!"}
+                    
+                # 3. If valid, grab the delivery date
                 try:
                     expected_delivery = page.locator('span.text-gray-600').first.inner_text().strip()
                 except Exception:
