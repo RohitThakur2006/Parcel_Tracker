@@ -12,7 +12,7 @@ class Command(BaseCommand):
         test_user, created = User.objects.get_or_create(username="test_tracker_bot")
         
         # 2. Create a test package linked to that user
-        tracking_number = "PT115914104IN"
+        tracking_number = "20554316190951"
         test_package, created = Package.objects.get_or_create(
             user=test_user, 
             tracking_number=tracking_number,
